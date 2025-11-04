@@ -13,12 +13,8 @@ use Intervention\Image\Drivers\Gd\Driver;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        // 🧩 Gabungan: fitur pencarian + sorting + pagination
         $search = $request->input('search');
         $sortField = $request->input('sort', 'id');
         $sortOrder = $request->input('order', 'asc');
@@ -42,17 +38,11 @@ class ProductController extends Controller
         return view('master-data.product-master.index-product', compact('data', 'sortField', 'sortOrder'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view("master-data.product-master.create-product");
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -69,36 +59,24 @@ class ProductController extends Controller
         return redirect()->route('product-index')->with('success', 'Product berhasil ditambahkan!');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
         $product = Product::findOrFail($id);
         return view('master-data.product-master.show-product', compact('product'));
     }
 
-    /**
-     * 🟢 Menampilkan detail produk
-     */
     public function detail($id)
     {
         $product = Product::findOrFail($id);
         return view('master-data.product-master.detail-product', compact('product'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
         $product = Product::findOrFail($id);
         return view('master-data.product-master.edit-product', compact('product'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
         $validatedData = $request->validate([
@@ -116,9 +94,6 @@ class ProductController extends Controller
         return redirect()->route('product-index')->with('success', 'Product berhasil diperbarui!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
         $product = Product::findOrFail($id);
@@ -127,17 +102,11 @@ class ProductController extends Controller
         return redirect()->route('product-index')->with('success', 'Product berhasil dihapus!');
     }
 
-    /**
-     * 🧾 Export data produk ke file Excel
-     */
     public function export()
     {
         return Excel::download(new ProductExport, 'data-produk.xlsx');
     }
 
-    /**
-     * 🧾 Export data produk ke file PDF
-     */
     public function exportPdf()
     {
         $products = Product::all();
@@ -146,28 +115,32 @@ class ProductController extends Controller
     }
 
     /**
-     * 🖼️ Export data produk ke JPG
+     * 🖼️ Export data produk ke JPG (final version)
      */
-      public function exportJpg()
+    public function exportJpg()
     {
         $products = Product::all();
 
-        // 1️⃣ Render tampilan blade ke HTML string
+        // Render tampilan Blade ke HTML string
         $html = view('master-data.product-master.export-pdf', compact('products'))->render();
 
-        // 2️⃣ Tentukan lokasi file hasil
+        // Tentukan lokasi penyimpanan file
         $fileName = 'data-produk.jpg';
         $outputPath = storage_path('app/public/' . $fileName);
 
-        // 3️⃣ Render HTML → JPG pakai Browsershot
-        \Spatie\Browsershot\Browsershot::html($html)
+        // Pastikan folder tujuan ada
+        if (!file_exists(dirname($outputPath))) {
+            mkdir(dirname($outputPath), 0777, true);
+        }
+
+        // Render HTML → JPG pakai Browsershot
+        Browsershot::html($html)
             ->windowSize(1240, 1754) // ukuran A4
             ->waitUntilNetworkIdle()
             ->setScreenshotType('jpeg', 90)
             ->save($outputPath);
 
-        // 4️⃣ Unduh hasilnya
-        return response()->download($outputPath)->deleteFileAfterSend(true);
+        // Kembalikan respons: unduh file
+        return response()->download($outputPath)->deleteFileAfterSend(false);
     }
-
 }
